@@ -1,0 +1,11 @@
+{
+  "name": "apature-sysgraf",
+  "displayName": "Apature SysGraf",
+  "version": "0.2.0",
+  "description": "Deterministic codebase context engine and incremental SQLite property graph MCP server for symbol discovery, exact-span reading, and write-through agent updates.",
+  "suggestedPrompts": [
+    "Use get_web_overview to map this repository's architecture, main modules, and central symbols.",
+    "Use search_web to trace how a feature or symbol is implemented and find its callers and dependencies.",
+    "Use search_web and read_exact_span to inspect the code responsible for a bug before making targeted edits."
+  ]
+}

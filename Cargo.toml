@@ -1,0 +1,60 @@
+[workspace]
+members = [
+    ".",
+    "crates/sysgraf-core",
+    "crates/sysgraf-chemotaxis",
+    "crates/sysgraf-forage",
+    "crates/sysgraf-activate",
+    "crates/sysgraf-packet",
+    "crates/sysgraf-lang-python",
+    "crates/sysgraf-lang-go",
+    "crates/sysgraf-lang-java",
+    "crates/sysgraf-lang-ts",
+    "crates/sysgraf-lang-rust",
+    "crates/sysgraf-lang-cpp",
+]
+resolver = "2"
+
+[package]
+name = "apature-sysgraf"
+version = "0.2.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "Local code-memory kernel in Rust with an MCP interface: chemotaxis indexing, spreading activation over a u32 code graph, and BLAKE3-verified edits."
+
+[[bin]]
+name = "apature-sysgraf"
+path = "src/main.rs"
+
+[features]
+default = ["lang-python", "lang-go", "lang-java", "lang-ts", "lang-rust", "lang-cpp"]
+lang-python = ["dep:sysgraf-lang-python"]
+lang-go = ["dep:sysgraf-lang-go"]
+lang-java = ["dep:sysgraf-lang-java"]
+lang-ts = ["dep:sysgraf-lang-ts"]
+lang-rust = ["dep:sysgraf-lang-rust"]
+lang-cpp = ["dep:sysgraf-lang-cpp"]
+
+[dependencies]
+anyhow = "1"
+blake3 = "1"
+clap = { version = "4", features = ["derive", "env"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sysgraf-core = { path = "crates/sysgraf-core" }
+sysgraf-chemotaxis = { path = "crates/sysgraf-chemotaxis" }
+sysgraf-forage = { path = "crates/sysgraf-forage" }
+sysgraf-activate = { path = "crates/sysgraf-activate" }
+sysgraf-packet = { path = "crates/sysgraf-packet" }
+sysgraf-lang-python = { path = "crates/sysgraf-lang-python", optional = true }
+sysgraf-lang-go = { path = "crates/sysgraf-lang-go", optional = true }
+sysgraf-lang-java = { path = "crates/sysgraf-lang-java", optional = true }
+sysgraf-lang-ts = { path = "crates/sysgraf-lang-ts", optional = true }
+sysgraf-lang-rust = { path = "crates/sysgraf-lang-rust", optional = true }
+sysgraf-lang-cpp = { path = "crates/sysgraf-lang-cpp", optional = true }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

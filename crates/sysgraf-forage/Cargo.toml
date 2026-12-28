@@ -1,0 +1,14 @@
+[package]
+name = "sysgraf-forage"
+version = "2.0.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "SysGraf v2.0 Module 2: chemotaxis query, 1-hop pseudopod expansion, on-demand Tree-sitter hydration, and u32 CsrGraph."
+
+[dependencies]
+anyhow = "1"
+blake3 = "1"
+rayon = "1.10"
+serde = { version = "1", features = ["derive"] }
+sysgraf-chemotaxis = { path = "../sysgraf-chemotaxis" }
+sysgraf-core = { path = "../sysgraf-core" }

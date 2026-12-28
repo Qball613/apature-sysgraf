@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "apature-sysgraf": {
+      "command": "${PLUGIN_ROOT}/target/release/apature-sysgraf",
+      "args": [
+        "serve"
+      ]
+    }
+  }
+}

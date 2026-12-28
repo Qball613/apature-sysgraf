@@ -1,0 +1,150 @@
+name: Release Apature SysGraf
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    name: Clippy & Workspace Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run Workspace Tests
+        run: cargo test --workspace
+
+  build:
+    name: Build (${{ matrix.asset }})
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bin: apature-sysgraf.exe
+            asset: apature-sysgraf-${{ github.ref_name }}-windows-x86_64
+            archive: zip
+
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            bin: apature-sysgraf
+            asset: apature-sysgraf-${{ github.ref_name }}-linux-x86_64
+            archive: tar.gz
+
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            bin: apature-sysgraf
+            asset: apature-sysgraf-${{ github.ref_name }}-linux-arm64
+            archive: tar.gz
+
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            bin: apature-sysgraf
+            asset: apature-sysgraf-${{ github.ref_name }}-macos-arm64
+            archive: tar.gz
+
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            bin: apature-sysgraf
+            asset: apature-sysgraf-${{ github.ref_name }}-macos-x86_64
+            archive: tar.gz
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (${{ matrix.target }})
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Build release binary
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Smoke-test binary (--version)
+        if: matrix.target != 'x86_64-apple-darwin'
+        shell: bash
+        run: ./target/${{ matrix.target }}/release/${{ matrix.bin }} --version
+
+      - name: Package release archive (Unix)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          mkdir -p dist/${{ matrix.asset }}
+          cp target/${{ matrix.target }}/release/${{ matrix.bin }} dist/${{ matrix.asset }}/
+          for f in README.md LICENSE LICENSE.md LICENSE-COMMERCIAL.md; do
+            [ -f "$f" ] && cp "$f" dist/${{ matrix.asset }}/
+          done
+          tar -czf dist/${{ matrix.asset }}.tar.gz -C dist ${{ matrix.asset }}
+
+      - name: Package release archive (Windows)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $stage = "dist/${{ matrix.asset }}"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.bin }}" "$stage/"
+          foreach ($f in @("README.md", "LICENSE", "LICENSE.md", "LICENSE-COMMERCIAL.md")) {
+            if (Test-Path $f) { Copy-Item $f "$stage/" }
+          }
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/${{ matrix.asset }}.zip" -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}.${{ matrix.archive }}
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        shell: bash
+        run: |
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Apature SysGraf ${{ github.ref_name }}
+          generate_release_notes: true
+          files: artifacts/*

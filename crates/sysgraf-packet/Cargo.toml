@@ -1,0 +1,14 @@
+[package]
+name = "sysgraf-packet"
+version = "2.0.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "SysGraf v2.0 Module 4: <=6KB grouped packet renderer, read_exact_span, atomic BLAKE3 apply_span_patch with rollback and blast radius."
+
+[dependencies]
+anyhow = "1"
+blake3 = "1"
+serde = { version = "1", features = ["derive"] }
+sysgraf-activate = { path = "../sysgraf-activate" }
+sysgraf-core = { path = "../sysgraf-core" }
+sysgraf-forage = { path = "../sysgraf-forage" }

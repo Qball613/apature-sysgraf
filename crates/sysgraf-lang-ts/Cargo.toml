@@ -1,0 +1,13 @@
+[package]
+name = "sysgraf-lang-ts"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "TypeScript/JavaScript LanguageCipher for SysGraf."
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+sysgraf-core = { path = "../sysgraf-core" }
+tree-sitter = "0.25"
+tree-sitter-javascript = "0.23"
+tree-sitter-typescript = "0.23"
