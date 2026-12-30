@@ -274,4 +274,64 @@ mod tests {
 
         let _ = fs::remove_dir_all(&root);
     }
+
+    #[test]
+    fn upsert_node_after_clear_file_restores_file_to_nodes_and_seeds() {
+        use sysgraf_core::lang::LangId;
+
+        let mut graph = CsrGraph::new();
+        let idx = graph.upsert_node(
+            "src/a.rs::alpha".into(),
+            "alpha".into(),
+            "fn".into(),
+            0,
+            "src/a.rs".into(),
+            LangId::Rust,
+            1,
+            5,
+            "aaaa".into(),
+            String::new(),
+            "pub fn alpha()".into(),
+            String::new(),
+        );
+        graph.clear_file(0);
+        assert!(graph.file_to_nodes.get(&0).is_none());
+
+        let idx2 = graph.upsert_node(
+            "src/a.rs::alpha".into(),
+            "alpha".into(),
+            "fn".into(),
+            0,
+            "src/a.rs".into(),
+            LangId::Rust,
+            1,
+            6,
+            "bbbb".into(),
+            String::new(),
+            "pub fn alpha()".into(),
+            String::new(),
+        );
+        assert_eq!(idx, idx2);
+        assert_eq!(graph.file_to_nodes.get(&0), Some(&vec![idx]));
+        assert!(graph
+            .top_symbol_node_ids_for_file(0, 4)
+            .contains(&"src/a.rs::alpha".to_string()));
+
+        // Duplicate upsert without clear_file must not duplicate idx.
+        let _ = graph.upsert_node(
+            "src/a.rs::alpha".into(),
+            "alpha".into(),
+            "fn".into(),
+            0,
+            "src/a.rs".into(),
+            LangId::Rust,
+            1,
+            6,
+            "bbbb".into(),
+            String::new(),
+            "pub fn alpha()".into(),
+            String::new(),
+        );
+        assert_eq!(graph.file_to_nodes.get(&0), Some(&vec![idx]));
+    }
 }

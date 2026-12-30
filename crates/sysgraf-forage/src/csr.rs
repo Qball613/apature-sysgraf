@@ -192,6 +192,11 @@ impl CsrGraph {
             n.summary = summary;
             n.is_container = is_container;
             n.alive = true;
+            let file_nodes = self.file_to_nodes.entry(file_id).or_default();
+            if !file_nodes.contains(&idx) {
+                file_nodes.push(idx);
+            }
+            self.dirty = true;
             return idx;
         }
 
