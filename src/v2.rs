@@ -598,11 +598,7 @@ mod tests {
             id_b.ends_with("::Beta::run"),
             "expected Beta::run, got {id_b}"
         );
-        assert!(
-            line_b >= 11,
-            "expected Beta::run line >= 11, got {line_b}"
-        );
-
+        assert!(line_b >= 11, "expected Beta::run line >= 11, got {line_b}");
         let (path_short, _, _, id_short) =
             engine.resolve_node_or_path("src/shadow.rs::run").unwrap();
         assert_eq!(path_short, "src/shadow.rs");

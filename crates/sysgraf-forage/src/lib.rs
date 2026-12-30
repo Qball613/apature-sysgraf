@@ -295,7 +295,7 @@ mod tests {
             String::new(),
         );
         graph.clear_file(0);
-        assert!(graph.file_to_nodes.get(&0).is_none());
+        assert!(!graph.file_to_nodes.contains_key(&0));
 
         let idx2 = graph.upsert_node(
             "src/a.rs::alpha".into(),
