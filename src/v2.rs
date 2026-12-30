@@ -238,16 +238,18 @@ impl SysGrafV2 {
                         }
                     }
                 }
-                // Fallback: match symbol short name or qualified suffix within that file.
+                // Fallback: prefer exact qualified_name / id suffix match before short name
+                // so an earlier same-named symbol in another scope does not shadow the target.
                 let short = sym_hint.rsplit([':', '.']).next().unwrap_or(sym_hint);
+                let suffix = format!("::{sym_hint}");
                 if let Some(idxs) = self.graph.file_to_nodes.get(&fid) {
+                    let mut short_fallback = None;
                     for &idx in idxs {
                         if let Some(n) = self.graph.nodes.get(idx as usize) {
-                            if n.alive
-                                && (n.name == short
-                                    || n.qualified_name == sym_hint
-                                    || n.id.ends_with(&format!("::{sym_hint}")))
-                            {
+                            if !n.alive {
+                                continue;
+                            }
+                            if n.qualified_name == sym_hint || n.id.ends_with(&suffix) {
                                 return Ok((
                                     n.file_path.clone(),
                                     n.line_start.max(1) as usize,
@@ -255,7 +257,18 @@ impl SysGrafV2 {
                                     n.id.clone(),
                                 ));
                             }
+                            if short_fallback.is_none() && n.name == short {
+                                short_fallback = Some((
+                                    n.file_path.clone(),
+                                    n.line_start.max(1) as usize,
+                                    n.line_end.max(n.line_start).max(1) as usize,
+                                    n.id.clone(),
+                                ));
+                            }
                         }
+                    }
+                    if let Some(hit) = short_fallback {
+                        return Ok(hit);
                     }
                 }
             }
@@ -553,5 +566,51 @@ impl SysGrafV2 {
             let _ = self.sync_hydrated_nodes_sqlite(&updated_fids);
         }
         Ok(updated_fids.len())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolve_node_or_path_prefers_qualified_over_short_name() {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("sysgraf_v2_shadow_test_{nanos}"));
+        let src_dir = dir.join("src");
+        fs::create_dir_all(&src_dir).unwrap();
+        let file = src_dir.join("shadow.rs");
+        fs::write(
+            &file,
+            "pub struct Alpha;\n\nimpl Alpha {\n    pub fn run(&self) -> i32 {\n        1\n    }\n}\n\npub struct Beta;\n\nimpl Beta {\n    pub fn run(&self) -> i32 {\n        2\n    }\n}\n",
+        )
+        .unwrap();
+
+        let mut engine = SysGrafV2::open_or_init(&dir).unwrap();
+        let (path_b, line_b, _, id_b) = engine
+            .resolve_node_or_path("src/shadow.rs::Beta::run")
+            .unwrap();
+        assert_eq!(path_b, "src/shadow.rs");
+        assert!(
+            id_b.ends_with("::Beta::run"),
+            "expected Beta::run, got {id_b}"
+        );
+        assert!(
+            line_b >= 11,
+            "expected Beta::run line >= 11, got {line_b}"
+        );
+
+        let (path_short, _, _, id_short) =
+            engine.resolve_node_or_path("src/shadow.rs::run").unwrap();
+        assert_eq!(path_short, "src/shadow.rs");
+        assert!(
+            id_short.ends_with("::run"),
+            "expected short fallback to resolve ::run, got {id_short}"
+        );
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }
